@@ -72,11 +72,12 @@ Des tentatives répétées d'authentification SSH échouées sont détectées pa
 
 ![Alertes force brute SSH](screenshots/03_ssh_bruteforce_alerts.png)
 
-<!-- À COMPLÉTER avec Zakaria Aribi : identifiants et descriptions des règles visibles sur la capture 03. -->
+
 
 | Règle Wazuh | Description | Niveau |
-|---|---|---|
-| *(à compléter d'après la capture 03)* | | |
+| 5760 | sshd: authentication failed | 5 |
+| 5503 | PAM: User login failed | 5 |
+
 
 ### 5.2 Élévation de privilèges (sudo)
 
@@ -84,11 +85,11 @@ Les commandes `sudo` (échecs d'authentification, puis exécutions réussies sur
 
 ![Alertes élévation de privilèges](screenshots/04_privilege_escalation_alerts.png)
 
-<!-- À COMPLÉTER avec Zakaria Aribi : identifiants et descriptions des règles visibles sur la capture 04. -->
 
 | Règle Wazuh | Description | Niveau |
-|---|---|---|
-| *(à compléter d'après la capture 04)* | | |
+| 5401 | Failed attempt to run sudo | 5 |
+| 5402 | Successful sudo to ROOT executed | 3 |
+| 5403 | First time user executed sudo | 4 |
 
 ## 6. Analyse des vulnérabilités (CVE)
 
