@@ -39,7 +39,7 @@ jobs:
           cache: maven
 
       - name: Build Java project for bytecode analysis
-        run: mvn -B test-compile
+        run: mvn -B test
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@v6
