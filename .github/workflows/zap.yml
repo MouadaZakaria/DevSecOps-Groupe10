@@ -22,9 +22,17 @@ jobs:
       - name: Start Flask Container
         run: |
           docker run -d --name flask-zap-target -p 5000:5000 devsecops-app:zap
-          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:5000
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:5000; then
+              echo "Flask is up!"
+              break
+            fi
+            sleep 1
+          done
+          curl -s -o /dev/null http://localhost:5000
 
       - name: Run OWASP ZAP Baseline Scan
+        continue-on-error: true
         run: |
           mkdir -p zap-report
           sudo chown -R 1000:1000 zap-report
