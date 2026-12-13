@@ -1,0 +1,68 @@
+name: "Wazuh - Stack Start-up Test"
+
+on:
+  push:
+    branches: ["workshop6", "main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wazuh-startup:
+    name: Start Wazuh and check it answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose syntax
+        run: docker compose config -q
+
+      - name: Kernel setting required by the indexer
+        run: sudo sysctl -w vm.max_map_count=262144
+
+      - name: Generate TLS certificates
+        run: |
+          docker compose -f generate-indexer-certs.yml run --rm generator
+          sudo chmod -R a+rX config/wazuh_indexer_ssl_certs
+
+      - name: Start manager, indexer and dashboard
+        run: docker compose up -d wazuh.manager wazuh.indexer wazuh.dashboard
+
+      - name: Wait for the indexer
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sk -u admin:SecretPassword https://localhost:9200 | grep -q cluster_name; then
+              echo "Indexer is up"; exit 0
+            fi
+            echo "Waiting for indexer ($i/60)..."; sleep 10
+          done
+          echo "Indexer did not start"; exit 1
+
+      - name: Wait for the manager API and log in
+        run: |
+          for i in $(seq 1 60); do
+            TOKEN=$(curl -sk -u 'wazuh-wui:MyS3cr37P450r.*-' -X POST \
+              "https://localhost:55000/security/user/authenticate?raw=true" || true)
+            if [ -n "$TOKEN" ] && [ "${#TOKEN}" -gt 50 ]; then
+              echo "Manager API answered with a token"; exit 0
+            fi
+            echo "Waiting for manager API ($i/60)..."; sleep 10
+          done
+          echo "Manager API did not answer"; exit 1
+
+      - name: Show container state
+        if: always()
+        run: docker compose ps
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
