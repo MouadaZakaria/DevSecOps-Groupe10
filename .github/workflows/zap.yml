@@ -1,0 +1,47 @@
+name: "OWASP ZAP Baseline Scan"
+
+on:
+  push:
+    branches: [ "main", "fix/docker-trivy-zap" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  zap-baseline:
+    name: DAST - ZAP Baseline Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Build Application Image
+        run: docker build -t devsecops-app:zap .
+
+      - name: Start Flask Container
+        run: |
+          docker run -d --name flask-zap-target -p 5000:5000 devsecops-app:zap
+          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:5000 || true
+
+      - name: Run OWASP ZAP Baseline Scan
+        run: |
+          mkdir -p zap-report
+          chmod 777 zap-report
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/zap-report:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://localhost:5000 \
+            -r zap-baseline-report.html \
+            -I
+
+      - name: Upload ZAP Baseline Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: zap-report/zap-baseline-report.html
+
+      - name: Cleanup Container
+        if: always()
+        run: docker rm -f flask-zap-target || true
