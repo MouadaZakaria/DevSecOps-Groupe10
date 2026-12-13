@@ -108,3 +108,6 @@ zap_scan:
 - **DAST vs SAST** : Le SAST trouve les erreurs dans le code source (Workshop 2/3), le DAST trouve les failles exploitables en production (Workshop 4).
 - **Remédiation** : Les résultats de ZAP doivent être priorisés et corrigés (ex: utiliser des requêtes préparées pour le SQL, échapper les sorties pour le XSS).
 # workshop4-groupe-10
+
+---
+[⬅️ Retour au sommaire principal](https://github.com/MouadaZakaria/DevSecOps-Groupe10/tree/main)
