@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir flask && \
     rm -rf /usr/local/lib/python3.11/site-packages/setuptools* \
            /usr/local/lib/python3.11/site-packages/wheel*
 
-# 3. Copy the patched application from Workshop 2 and grant ownership to appuser
+# 3. Copy the patched application and grant ownership to appuser
 COPY app.py .
 RUN chown -R appuser:appgroup /app
 
@@ -26,4 +26,4 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD python -c "import socket; s=socket.create_connection(('127.0.0.1', 5000), 2); s.close()" || exit 1
 
-CMD ["python", "app.py"]
+CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000"]
