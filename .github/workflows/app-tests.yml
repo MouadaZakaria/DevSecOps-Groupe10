@@ -1,0 +1,30 @@
+name: "App Tests (Flask)"
+
+on:
+  push:
+    branches: ["main", "fix/app-endpoints"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: Unit tests - Flask API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install flask pytest
+
+      - name: Run pytest
+        run: python -m pytest -q tests
