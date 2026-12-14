@@ -19,10 +19,12 @@ Ce dépôt regroupe l'application Flask sécurisée, le microservice Java et l'e
 
 ## Règles de détection Wazuh (SIEM)
 
-| Rule ID | Niveau / Catégorie | Description de l'événement détecté |
-| :--- | :--- | :--- |
-| **5401** | Authentification (`su`) | Échec d'authentification lors d'une tentative de changement d'utilisateur (`su`). |
-| **5402** | Élévation de privilèges | Changement d'utilisateur (`su`) réussi vers `root`. |
-| **5403** | Élévation de privilèges | Première exécution de la commande `sudo` par un utilisateur. |
-| **5503** | Authentification (PAM) | Échec de connexion d'un utilisateur sur le système (`login failed`). |
-| **5760** | SSH (`sshd`) | Échec d'authentification SSH (mot de passe incorrect ou refusé). |
+| Rule ID | Niveau | Catégorie | Description de l'événement détecté (observé dans le dashboard) |
+| :--- | :---: | :--- | :--- |
+| **5401** | 5 | Élévation de privilèges (`sudo`) | Échec d'une tentative d'exécution de `sudo` (*Failed attempt to run sudo*). |
+| **5402** | 3 | Élévation de privilèges (`sudo`) | `sudo` réussi vers `root` (*Successful sudo to ROOT executed*). |
+| **5403** | 4 | Élévation de privilèges (`sudo`) | Première exécution de `sudo` par un utilisateur (*First time user executed sudo*). |
+| **5503** | 5 | Authentification (PAM) | Échec de connexion d'un utilisateur (*PAM: User login failed*). |
+| **5760** | 5 | SSH (`sshd`) | Échec d'authentification SSH (*sshd: authentication failed*). |
+
+Chaque tentative SSH ratée produit une paire d'alertes **5760 + 5503**. Le script `scripts/simulate_attacks.sh` déclenche 12 échecs SSH puis des commandes `sudo` (mauvais mot de passe : 5401, puis bon mot de passe : 5403 et 5402).

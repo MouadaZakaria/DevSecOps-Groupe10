@@ -105,18 +105,20 @@ services:
     privileged: true
     command: >
       bash -c "apt-get update &&
-      apt-get install -y curl gnupg lsb-release openssh-server sudo sshpass &&
+      apt-get install -y curl gnupg lsb-release openssh-server sudo sshpass rsyslog &&
       mkdir -p /var/run/sshd &&
       echo 'root:RootPass123!' | chpasswd &&
       useradd -m -s /bin/bash devops &&
       echo 'devops:DevOps2026!' | chpasswd &&
       usermod -aG sudo devops &&
       sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config &&
+      rsyslogd &&
       service ssh start &&
       curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import && chmod 644 /usr/share/keyrings/wazuh.gpg &&
       echo 'deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main' | tee /etc/apt/sources.list.d/wazuh.list &&
       apt-get update &&
       WAZUH_MANAGER='wazuh.manager' WAZUH_AGENT_NAME='ubuntu-target-01' apt-get install -y wazuh-agent=4.9.2-1 &&
+      printf '\n<ossec_config>\n  <localfile>\n    <log_format>syslog</log_format>\n    <location>/var/log/auth.log</location>\n  </localfile>\n</ossec_config>\n' >> /var/ossec/etc/ossec.conf &&
       /var/ossec/bin/wazuh-control start &&
       tail -f /var/ossec/logs/ossec.log"
     depends_on:
