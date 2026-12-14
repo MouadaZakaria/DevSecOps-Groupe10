@@ -1,27 +1,28 @@
-# DevSecOps - Groupe 10
+# DevSecOps - Pipeline CI/CD Sécurisé (Groupe 10)
 
-### Membres du Groupe
-* **Zakaria Aribi**
-* **Zakaria Mouada**
-* **Jihane Diouri**
+Ce dépôt regroupe l'application Flask sécurisée, le microservice Java et l'ensemble des contrôles automatisés de sécurité (SAST, SCA, scan de conteneur, DAST et détection d'intrusion SIEM).
 
----
+## Architecture du Pipeline CI/CD (`.github/workflows/`)
 
-### Sommaire des Workshops
+| Workflow | Fichier | Rôle et contrôles appliqués |
+| :--- | :--- | :--- |
+| **CI & SCA (Java)** | `ci.yml` | Build Maven, tests unitaires JUnit et audit des dépendances via OWASP Dependency-Check (bloquant sur vulnérabilités critiques/hautes avec clé NVD). |
+| **SAST (Code)** | `sast.yml` | Analyse statique du code source Python/Java via Semgrep et SonarCloud. |
+| **Container Security** | `trivy.yml` | Build de l'image Docker, audit de configuration du `Dockerfile` et blocage sur les CVE `HIGH` et `CRITICAL` via Trivy (action figée par SHA de commit). |
+| **DAST (Web)** | `zap.yml` | Démarrage du conteneur Flask et scan dynamique **OWASP ZAP Baseline** avec export du rapport HTML en artefact. |
+| **SIEM / HIDS** | `wazuh-ci.yml` | Validation de la stack Wazuh (Indexer, Manager, Dashboard) via Docker Compose. |
 
-* 🔍 **[Workshop 2 : Analyse SAST avec SonarQube & Semgrep](https://github.com/MouadaZakaria/DevSecOps-Groupe10/tree/workshop2)**
-  * Détection des vulnérabilités dans le code source et intégration CI/CD.
+## Démarrage rapide de l'application (Docker)
 
-* 📦 **[Workshop 3 : Sécurité des Dépendances (SCA)](https://github.com/MouadaZakaria/DevSecOps-Groupe10/tree/workshop3)**
-  * Détection avec OWASP Dependency-Check et gestion automatisée avec Dependabot.
+    docker build -t devsecops-app .
+    docker run -d --name flask-app -p 5000:5000 devsecops-app
 
-* 🛡️ **[Workshop 4 : Sécurité Dynamique (DAST)](https://github.com/MouadaZakaria/DevSecOps-Groupe10/tree/workshop4)**
-  * Scan dynamique DAST des applications web via OWASP ZAP.
+## Règles de détection Wazuh (SIEM)
 
-* 🐳 **[Workshop 5 : Sécurité des Conteneurs avec Trivy](https://github.com/MouadaZakaria/DevSecOps-Groupe10/tree/workshop5)**
-  * Audit CVE, détection de secrets, durcissement Docker et Security Gate CI/CD.
-
-* 🚨 **[Workshop 6 : Supervision et détection des menaces avec Wazuh](https://github.com/MouadaZakaria/DevSecOps-Groupe10/tree/workshop6)**
-  * Déploiement Docker de Wazuh, détection de force brute SSH et d'élévation de privilèges, analyse des CVE.
----
-*Basculez sur chaque branche pour consulter le code source, les workflows CI/CD (`.github/workflows/`), ainsi que les rapports d'exécution détaillés.*
+| Rule ID | Niveau / Catégorie | Description de l'événement détecté |
+| :--- | :--- | :--- |
+| **5401** | Authentification (`su`) | Échec d'authentification lors d'une tentative de changement d'utilisateur (`su`). |
+| **5402** | Élévation de privilèges | Changement d'utilisateur (`su`) réussi vers `root`. |
+| **5403** | Élévation de privilèges | Première exécution de la commande `sudo` par un utilisateur. |
+| **5503** | Authentification (PAM) | Échec de connexion d'un utilisateur sur le système (`login failed`). |
+| **5760** | SSH (`sshd`) | Échec d'authentification SSH (mot de passe incorrect ou refusé). |
