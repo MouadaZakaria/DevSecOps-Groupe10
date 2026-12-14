@@ -13,6 +13,47 @@ app = Flask(__name__)
 # Secret loaded from the environment, never hardcoded
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 
+# SQLite file used by /user (path can be overridden, e.g. in tests)
+DB_PATH = os.getenv("USERS_DB", "users.db")
+
+
+def init_db():
+    """Create the users table if it does not exist, so /user never fails with a 500."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL)"
+    )
+    if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+        conn.execute("INSERT INTO users (username) VALUES (?)", ("demo",))
+    conn.commit()
+    conn.close()
+
+
+init_db()
+
+
+@app.after_request
+def add_security_headers(response):
+    """Headers reported as missing by the OWASP ZAP baseline scan."""
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+# Home page with static links: gives the ZAP spider real endpoints to crawl
+@app.route("/")
+def index():
+    return (
+        "<!doctype html><title>DevSecOps Groupe 10</title><h1>API de demonstration</h1><ul>"
+        '<li><a href="/hello?name=Zaki">/hello</a></li>'
+        '<li><a href="/calc?expr=1%2B1">/calc</a></li>'
+        '<li><a href="/ping?ip=127.0.0.1">/ping</a></li>'
+        '<li><a href="/user?username=demo">/user</a></li>'
+        "</ul>"
+    )
+
 # Only these operators are allowed in /calc
 _OPS = {
     ast.Add: operator.add,
@@ -43,7 +84,7 @@ def safe_eval(node):
 @app.route("/user")
 def get_user():
     username = request.args.get("username", "")
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
     rows = cursor.fetchall()
